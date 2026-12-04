@@ -575,9 +575,9 @@
 
 <div class="modal" id="thanks">
   <div class="modal-box">
-    <div class="em">🎉</div>
-    <h3>Terima kasih!</h3>
-    <p>Pesanan anda sedang dibuka di WhatsApp. Sila tekan <b>Hantar</b> di WhatsApp supaya kami dapat sahkan pesanan anda.</p>
+    <div class="em" id="tEm">🎉</div>
+    <h3 id="tTitle">Terima kasih!</h3>
+    <p id="tMsg">Pesanan anda sedang dibuka di WhatsApp. Sila tekan <b>Hantar</b> di WhatsApp supaya kami dapat sahkan pesanan anda.</p>
     <button class="btn btn-green" onclick="document.getElementById('thanks').classList.remove('open')">Tutup</button>
   </div>
 </div>
@@ -591,9 +591,9 @@ const CONFIG = {
   shipping: { semenanjung: 8, sabahSarawak: 15 },
   // Payment link CHIP ikut pakej & kawasan (sem = Semenanjung, ss = Sabah/Sarawak/Labuan)
   chip: {
-    "1": { sem: "", ss: "" },
-    "3": { sem: "", ss: "" },
-    "5": { sem: "", ss: "" }
+    "1": { sem: "https://pay.chip-in.asia/oN7LTYCGOlpyjvw6KW", ss: "https://pay.chip-in.asia/76J4nq2ur8FyMCf16J" },
+    "3": { sem: "https://pay.chip-in.asia/kQOW8tGpriFOxtAHdy", ss: "https://pay.chip-in.asia/Wy5mlJRm48vQcmChRU" },
+    "5": { sem: "https://pay.chip-in.asia/tAsUeIFeyVlLKuwIag", ss: "https://pay.chip-in.asia/YIGsUXkCX6Fw8gAfqG" }
   }
 };
 const PACKAGES = {
@@ -691,6 +691,24 @@ $("#orderForm").addEventListener("submit", e => {
   $("#thanks").classList.add("open");
   if(window.fbq) fbq("track","Lead",{value:p.price,currency:"MYR"});
 });
+
+// Status selepas bayaran CHIP (?bayar=berjaya / ?bayar=gagal)
+(function(){
+  const st = new URLSearchParams(location.search).get("bayar");
+  if(!st) return;
+  if(st === "berjaya"){
+    $("#tEm").textContent = "✅";
+    $("#tTitle").textContent = "Bayaran berjaya!";
+    $("#tMsg").innerHTML = "Terima kasih! Pesanan Kopi Moringa anda telah diterima dan akan diproses dalam 1–2 hari bekerja. Resit dihantar ke emel anda. Ada soalan? WhatsApp kami di <a href='https://wa.me/60102681157'>010-268 1157</a>.";
+    if(window.fbq) fbq("track","Purchase",{currency:"MYR"});
+  } else {
+    $("#tEm").textContent = "⚠️";
+    $("#tTitle").textContent = "Bayaran tidak berjaya";
+    $("#tMsg").innerHTML = "Bayaran anda tidak dapat diproses dan tiada caj dikenakan. Sila cuba semula, atau pilih COD / WhatsApp kami di <a href='https://wa.me/60102681157'>010-268 1157</a>.";
+  }
+  $("#thanks").classList.add("open");
+  history.replaceState(null, "", location.pathname + "#pakej");
+})();
 
 // WhatsApp terapung
 $("#waFloat").href = `https://wa.me/${CONFIG.whatsapp}?text=${encodeURIComponent("Salam, saya nak tanya pasal Kopi Moringa ☕")}`;
