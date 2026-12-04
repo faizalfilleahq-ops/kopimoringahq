@@ -278,7 +278,7 @@
         <span class="price-tag">PEK PERCUBAAN</span>
       </div>
       <a href="#pakej" class="btn btn-gold pulse">☕ YA, SAYA NAK CUBA SEKARANG</a>
-      <p class="hero-note">✔ COD &amp; Online Banking &nbsp; ✔ Penghantaran seluruh Malaysia</p>
+      <p class="hero-note">✔ FPX, DuitNow QR &amp; COD &nbsp; ✔ Penghantaran seluruh Malaysia</p>
     </div>
     <div class="hero-visual">
       <div class="glow"></div>
@@ -493,12 +493,12 @@
         <div class="field">
           <label>Cara bayaran</label>
           <div class="pay-pick">
-            <label><input type="radio" name="pay" value="COD" checked>🚚 COD<br><small>Bayar bila sampai</small></label>
-            <label><input type="radio" name="pay" value="Online Banking">🏦 Online Banking<br><small>Transfer / FPX</small></label>
+            <label><input type="radio" name="pay" value="Online" checked>💳 Bayar Online<br><small>FPX / DuitNow QR</small></label>
+            <label><input type="radio" name="pay" value="COD">🚚 COD<br><small>Bayar bila sampai</small></label>
           </div>
         </div>
-        <button class="btn btn-gold submit pulse" type="submit">✅ SAHKAN PESANAN SAYA</button>
-        <p class="secure">🔒 Maklumat anda hanya digunakan untuk tujuan penghantaran.</p>
+        <button class="btn btn-gold submit pulse" type="submit" id="submitBtn">💳 BAYAR SEKARANG</button>
+        <p class="secure">🔒 Bayaran online diproses dengan selamat oleh CHIP. Maklumat anda hanya digunakan untuk penghantaran.</p>
       </form>
 
       <aside class="summary">
@@ -574,7 +574,13 @@
 /* ====== TETAPAN — ubah di sini ====== */
 const CONFIG = {
   whatsapp: "60102681157",   // no. WhatsApp penjual (format 60xxxxxxxxx)
-  shipping: null             // cth: { semenanjung: 8, sabahSarawak: 15 } — biar null jika belum tetap
+  shipping: { semenanjung: 8, sabahSarawak: 15 },
+  // Payment link CHIP ikut pakej & kawasan (sem = Semenanjung, ss = Sabah/Sarawak/Labuan)
+  chip: {
+    "1": { sem: "", ss: "" },
+    "3": { sem: "", ss: "" },
+    "5": { sem: "", ss: "" }
+  }
 };
 const PACKAGES = {
   "1": { name:"Pek Percubaan — 1 Pek", old:69.90,  price:39.90 },
@@ -601,10 +607,17 @@ function updateSummary(){
   $("#sDisc").textContent = "-" + rm(p.old - p.price);
   $("#sShip").textContent = ship == null ? "Akan disahkan" : rm(ship);
   $("#sTotal").textContent = rm(p.price + (ship || 0));
+  const online = document.querySelector('input[name="pay"]:checked').value === "Online";
+  $("#submitBtn").textContent = online ? `💳 BAYAR SEKARANG — ${rm(p.price + (ship || 0))}` : "✅ SAHKAN PESANAN (COD)";
   document.querySelectorAll(".pkg").forEach(el => el.classList.toggle("selected", el.dataset.pkg === currentPkg()));
 }
 document.querySelectorAll('input[name="pkg"]').forEach(r => r.addEventListener("change", updateSummary));
 $("#state").addEventListener("change", updateSummary);
+document.querySelectorAll('input[name="pay"]').forEach(r => r.addEventListener("change", updateSummary));
+function chipLink(pkg, state){
+  const l = CONFIG.chip[pkg]; if(!l) return "";
+  return /Sabah|Sarawak|Labuan/.test(state) ? l.ss : l.sem;
+}
 
 // Klik kad pakej → pilih & scroll ke borang
 document.querySelectorAll(".pkg").forEach(card => card.addEventListener("click", () => {
@@ -641,19 +654,28 @@ $("#orderForm").addEventListener("submit", e => {
   const p = PACKAGES[currentPkg()];
   const ship = shipFor($("#state").value);
   const v = id => document.getElementById(id).value.trim();
+  const pay = document.querySelector('input[name="pay"]:checked').value;
+  if(pay === "Online"){
+    const link = chipLink(currentPkg(), v("state"));
+    if(link){
+      if(window.fbq) fbq("track","InitiateCheckout",{value:p.price+(ship||0),currency:"MYR"});
+      location.href = link;
+      return;
+    }
+  }
   const msg =
 `Salam, saya nak order *Kopi Moringa* ☕
 
 *Pakej:* ${p.name}
 *Harga:* ${rm(p.price)}${ship!=null ? `\n*Penghantaran:* ${rm(ship)}\n*Jumlah:* ${rm(p.price+ship)}` : ""}
-*Bayaran:* ${document.querySelector('input[name="pay"]:checked').value}
+*Bayaran:* ${pay === "Online" ? "Online (FPX/DuitNow)" : "COD"}
 
 *Nama:* ${v("name")}
 *Telefon:* ${v("phone")}
 *Alamat:* ${v("address")}, ${v("postcode")} ${v("state")}`;
   window.open(`https://wa.me/${CONFIG.whatsapp}?text=${encodeURIComponent(msg)}`, "_blank");
   $("#thanks").classList.add("open");
-  if(window.fbq) fbq("track","Purchase",{value:p.price,currency:"MYR"});
+  if(window.fbq) fbq("track","Lead",{value:p.price,currency:"MYR"});
 });
 
 // WhatsApp terapung
